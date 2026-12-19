@@ -1,0 +1,256 @@
+<devicedata>
+	<copyright>Copyright 2026 Network Solutions Automation. Licensed under the MIT License.</copyright>
+	<manufacturer>Network Solutions Automation</manufacturer>
+	<name>Syslog Forwarder</name>
+	<model>Syslog Forwarder</model>
+	<creator>Trey Nolen w/ Claude Opus</creator>
+	<created>12/19/2026 12:00</created>
+	<modified>12/19/2026 20:00</modified>
+	<version>4</version>
+	<control>lua_gen</control>
+	<controlmethod>IP</controlmethod>
+	<driver>DriverWorks</driver>
+	<auto_update>false</auto_update>
+	<minimum_os_version>3.3.0</minimum_os_version>
+	<combo>true</combo>
+	<proxies>
+		<proxy>syslog_forwarder</proxy>
+	</proxies>
+	<config>
+		<script file="driver.lua"></script>
+		<documentation file="www/documentation.html"></documentation>
+		<actions>
+			<action>
+				<name>Send Test Message</name>
+				<command>SendTestMessage</command>
+			</action>
+			<action>
+				<name>Refresh Available Log Files</name>
+				<command>RefreshFileList</command>
+			</action>
+			<action>
+				<name>Restart Forwarding</name>
+				<command>RestartForwarding</command>
+			</action>
+			<action>
+				<name>Reset Counters</name>
+				<command>ResetCounters</command>
+			</action>
+		</actions>
+		<properties>
+			<property>
+				<name>Driver Version</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Status</name>
+				<type>STRING</type>
+				<default>Initializing</default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Forwarding Enabled</name>
+				<type>LIST</type>
+				<items>
+					<item>Yes</item>
+					<item>No</item>
+				</items>
+				<default>No</default>
+				<readonly>false</readonly>
+				<description>Turn log forwarding on or off.</description>
+			</property>
+			<property>
+				<name>Syslog Server</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>false</readonly>
+				<description>IP address or hostname of the syslog server.</description>
+			</property>
+			<property>
+				<name>Syslog Port</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>1</minimum>
+				<maximum>65535</maximum>
+				<default>514</default>
+				<readonly>false</readonly>
+			</property>
+			<property>
+				<name>Protocol</name>
+				<type>LIST</type>
+				<items>
+					<item>UDP</item>
+					<item>TCP</item>
+				</items>
+				<default>UDP</default>
+				<readonly>false</readonly>
+				<description>UDP is fire-and-forget. TCP uses newline-delimited framing (RFC 6587 non-transparent framing).</description>
+			</property>
+			<property>
+				<name>Message Format</name>
+				<type>LIST</type>
+				<items>
+					<item>RFC 5424</item>
+					<item>RFC 3164 (BSD)</item>
+				</items>
+				<default>RFC 5424</default>
+				<readonly>false</readonly>
+			</property>
+			<property>
+				<name>Facility</name>
+				<type>LIST</type>
+				<items>
+					<item>local0</item>
+					<item>local1</item>
+					<item>local2</item>
+					<item>local3</item>
+					<item>local4</item>
+					<item>local5</item>
+					<item>local6</item>
+					<item>local7</item>
+					<item>user</item>
+					<item>daemon</item>
+				</items>
+				<default>local0</default>
+				<readonly>false</readonly>
+			</property>
+			<property>
+				<name>Hostname</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>false</readonly>
+				<description>Hostname sent in each syslog message. Leave blank to use the controller IP address.</description>
+			</property>
+			<property>
+				<name>App Name Prefix</name>
+				<type>STRING</type>
+				<default>c4</default>
+				<readonly>false</readonly>
+				<description>The syslog app name / tag is this prefix plus the log file name, e.g. c4-director.</description>
+			</property>
+			<property>
+				<name>Log Files</name>
+				<type>STRING</type>
+				<default>director.log,driver_log.log</default>
+				<readonly>false</readonly>
+				<description>Comma-separated files in /var/log/debug. Use * for every .log file, wildcards like *.txt, and !name to exclude (e.g. *, !director.log). Rotated copies (.1, .gz) are skipped. New files are picked up every 30 s.</description>
+			</property>
+			<property>
+				<name>Files Being Forwarded</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Available Log Files</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Browse Log Files</name>
+				<type>DYNAMIC_LIST</type>
+				<readonly>false</readonly>
+				<description>Every file in /var/log/debug. Choose one to add it to Log Files. Run Refresh Available Log Files to update this list.</description>
+			</property>
+			<property>
+				<name>Remove Log File</name>
+				<type>DYNAMIC_LIST</type>
+				<readonly>false</readonly>
+				<description>Choose an entry to remove it from Log Files.</description>
+			</property>
+			<property>
+				<name>Start Position</name>
+				<type>LIST</type>
+				<items>
+					<item>End of File (new lines only)</item>
+					<item>Beginning of File</item>
+				</items>
+				<default>End of File (new lines only)</default>
+				<readonly>false</readonly>
+				<description>Where to start reading when forwarding begins. Beginning of File will send everything currently in the log.</description>
+			</property>
+			<property>
+				<name>Minimum Severity</name>
+				<type>LIST</type>
+				<items>
+					<item>Debug</item>
+					<item>Info</item>
+					<item>Notice</item>
+					<item>Warning</item>
+					<item>Error</item>
+					<item>Critical</item>
+				</items>
+				<default>Debug</default>
+				<readonly>false</readonly>
+				<description>Lines below this severity are not sent. Severity is guessed from keywords in each log line.</description>
+			</property>
+			<property>
+				<name>Include Filter</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>false</readonly>
+				<description>If set, only lines containing this text are sent (plain text, case-insensitive). Separate several with |</description>
+			</property>
+			<property>
+				<name>Exclude Filter</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>false</readonly>
+				<description>Lines containing this text are never sent (plain text, case-insensitive). Separate several with |</description>
+			</property>
+			<property>
+				<name>Poll Interval (ms)</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>250</minimum>
+				<maximum>60000</maximum>
+				<default>1000</default>
+				<readonly>false</readonly>
+			</property>
+			<property>
+				<name>Max KB Per Poll</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>4</minimum>
+				<maximum>1024</maximum>
+				<default>64</default>
+				<readonly>false</readonly>
+				<description>Caps how much log data is read per file on each poll so a busy log cannot stall Director.</description>
+			</property>
+			<property>
+				<name>Max Message Length</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>256</minimum>
+				<maximum>8192</maximum>
+				<default>2048</default>
+				<readonly>false</readonly>
+				<description>Longer lines are truncated. Keep at or below ~1400 for UDP to avoid fragmentation.</description>
+			</property>
+			<property>
+				<name>Lines Sent</name>
+				<type>STRING</type>
+				<default>0</default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Lines Dropped</name>
+				<type>STRING</type>
+				<default>0</default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Debug Mode</name>
+				<type>LIST</type>
+				<items>
+					<item>Off</item>
+					<item>Print</item>
+				</items>
+				<default>Off</default>
+				<readonly>false</readonly>
+				<description>Print prints driver diagnostics to the Lua Output window only. It never writes to the controller logs, so it cannot create a feedback loop.</description>
+			</property>
+		</properties>
+	</config>
+	<capabilities></capabilities>
+	<connections></connections>
+</devicedata>

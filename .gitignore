@@ -1,0 +1,6 @@
+# Built driver packages are attached to GitHub Releases, not committed
+dist/
+*.c4z
+__pycache__/
+*.pyc
+.DS_Store

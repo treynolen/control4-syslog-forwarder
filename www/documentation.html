@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Syslog Forwarder</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;font-size:13px;margin:12px}h2{font-size:15px}code{background:#eee;padding:0 3px}td{vertical-align:top;padding:2px 8px 2px 0}</style>
+</head><body>
+<h1>Syslog Forwarder</h1>
+<p>Forwards controller log files from <code>/var/log/debug</code> to an external syslog server over UDP or TCP. Requires OS 3.3.0 or newer.</p>
+
+<h2>Setup</h2>
+<ol>
+<li>Set <b>Syslog Server</b> and <b>Syslog Port</b> (default 514), and choose UDP or TCP.</li>
+<li>Run the <b>Send Test Message</b> action and confirm it arrives at the server.</li>
+<li>Run <b>Refresh Available Log Files</b>. Choose files from the <b>Browse Log Files</b> list to add them, or choose <i>* (all .log files)</i>. Use <b>Remove Log File</b> to take one out. The Lua Output window shows the full list with file sizes, one file per line.</li>
+<li>Or edit <b>Log Files</b> directly. Use <code>*</code> to forward every <code>.log</code> file. You can also use wildcards such as <code>*.txt</code> or <code>c4*</code>, and exclude files with <code>!name</code>, for example <code>*, !director.log</code>. Rotated copies such as <code>.1</code> and <code>.gz</code> files are skipped. New files are picked up automatically within 30 seconds. <b>Files Being Forwarded</b> shows the current list.</li>
+<li>Set <b>Forwarding Enabled</b> to <b>Yes</b>.</li>
+</ol>
+
+<h2>Important notes</h2>
+<ul>
+<li>By default, Control4 OS release builds log <code>director.log</code> and <code>driver_log.log</code> at ERROR only. To capture more of the Director log, raise its level in <b>Tools &gt; System Diagnostics &gt; Logging</b>.</li>
+<li>Logs are kept in RAM and rotate often. The driver detects rotation and starts reading the new file. During heavy logging, some lines may be lost between polls.</li>
+<li>This driver reads only the logs on the controller it runs on.</li>
+<li>The driver does not write to the controller logs. With Debug Mode set to Print, its diagnostics go only to the Lua Output window. Any line containing <code>[SyslogFwd]</code> is never forwarded.</li>
+<li>Severity is guessed from keywords in each line, such as ERROR, WARN, INFO, DEBUG and TRACE. Lines without a keyword are sent as Informational.</li>
+<li>Syslog over UDP is unencrypted and does not guarantee delivery. Use TCP if lost lines matter, and keep the syslog server on a trusted network.</li>
+</ul>
+
+<h2>Properties</h2>
+<table>
+<tr><td>Message Format</td><td>RFC 5424 (<code>&lt;PRI&gt;1 TIMESTAMP HOST APP - - - MSG</code>) or RFC 3164/BSD.</td></tr>
+<tr><td>Facility</td><td>Syslog facility. The default is local0.</td></tr>
+<tr><td>Hostname</td><td>Hostname used in each message. If blank, the controller IP is used.</td></tr>
+<tr><td>App Name Prefix</td><td>The app tag is this prefix plus the file name, for example <code>c4-director</code>.</td></tr>
+<tr><td>Start Position</td><td>Start with new lines only, or send the whole current file first.</td></tr>
+<tr><td>Minimum Severity / Include / Exclude Filter</td><td>Choose which lines are sent. Filters are case-insensitive text matches. Separate multiple values with <code>|</code>.</td></tr>
+<tr><td>Poll Interval / Max KB Per Poll</td><td>Set how often logs are checked and the maximum amount read each time.</td></tr>
+</table>
+</body></html>
