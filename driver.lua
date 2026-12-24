@@ -18,7 +18,7 @@
       own output in a loop.
 --]]
 
-DRIVER_VERSION = "1.2.1"
+DRIVER_VERSION = "1.3.0"
 NET_BINDING    = 6001
 LOG_ALIAS      = "LOGGING"
 LOG_MARKER     = "[SyslogFwd]"
@@ -713,6 +713,79 @@ function refreshRemoveList()
 end
 
 ---------------------------------------------------------------------------
+-- Controller uptime
+---------------------------------------------------------------------------
+
+-- Seconds since the controller booted. C4:GetUptime() (undocumented, but
+-- present on OS 4.3 and equal to /proc/uptime) is tried first, then
+-- /proc/uptime directly. Returns nil if neither is available.
+function readUptimeSeconds()
+	local ok, v = pcall(function() return C4:GetUptime() end)
+	v = ok and tonumber(v)
+	if (v and v >= 0) then return v end
+	local ok2, line = pcall(function()
+		local f = io.open("/proc/uptime", "r")
+		if (not f) then return nil end
+		local l = f:read("*l")
+		f:close()
+		return l
+	end)
+	v = ok2 and line and tonumber(string.match(line, "^%s*([%d%.]+)"))
+	if (v and v >= 0) then return v end
+	return nil
+end
+
+-- e.g. "27 days, 23 hours, 20 minutes". Seconds are shown only under a minute.
+function formatUptime(seconds)
+	seconds = math.floor(seconds)
+	local d = math.floor(seconds / 86400)
+	local h = math.floor((seconds % 86400) / 3600)
+	local m = math.floor((seconds % 3600) / 60)
+	local s = seconds % 60
+	local parts = {}
+	local function add(n, unit)
+		if (n > 0) then parts[#parts + 1] = n .. " " .. unit .. ((n == 1) and "" or "s") end
+	end
+	add(d, "day"); add(h, "hour"); add(m, "minute")
+	if (#parts == 0) then add(s, "second") end
+	if (#parts == 0) then return "0 seconds" end
+	return table.concat(parts, ", ")
+end
+
+UPTIME_VARS = {
+	{ "CONTROLLER_UPTIME", "", "STRING" },
+	{ "UPTIME_SECONDS", 0, "NUMBER" },
+	{ "LAST_BOOT", "", "STRING" },
+}
+
+function addUptimeVariables()
+	for _, v in ipairs(UPTIME_VARS) do
+		if (not (Variables and Variables[v[1]])) then
+			pcall(function() C4:AddVariable(v[1], v[2], v[3], true, false) end)
+		end
+	end
+end
+
+-- Refreshes the variables and the Controller Uptime property. Returns the
+-- human-readable text. fireEvent: fire "Uptime Updated" for programming.
+function updateUptime(fireEvent)
+	local secs = readUptimeSeconds()
+	local text, n, boot = "Unavailable", 0, ""
+	if (secs) then
+		n = math.floor(secs)
+		text = formatUptime(n)
+		boot = os.date("%Y-%m-%d %H:%M", os.time() - n)
+	end
+	pcall(function() C4:SetVariable("CONTROLLER_UPTIME", text) end)
+	pcall(function() C4:SetVariable("UPTIME_SECONDS", n) end)
+	pcall(function() C4:SetVariable("LAST_BOOT", boot) end)
+	C4:UpdateProperty("Controller Uptime", (boot ~= "" and (text .. " (booted " .. boot .. ")")) or text)
+	dbg("Uptime:", text, "boot:", boot)
+	if (fireEvent) then pcall(function() C4:FireEvent("Uptime Updated") end) end
+	return text
+end
+
+---------------------------------------------------------------------------
 -- Actions
 ---------------------------------------------------------------------------
 
@@ -816,6 +889,7 @@ function ExecuteCommand(strCommand, tParams)
 	if (strCommand == "SendTestMessage") then sendTestMessage()
 	elseif (strCommand == "RefreshFileList") then refreshFileList(true)
 	elseif (strCommand == "RestartForwarding") then startForwarding()
+	elseif (strCommand == "UPDATE_UPTIME") then updateUptime(true)
 	elseif (strCommand == "ResetCounters") then
 		State.sent, State.dropped = 0, 0
 		State.lastCounters = nil
@@ -833,6 +907,8 @@ end
 
 function OnDriverLateInit()
 	C4:UpdateProperty("Driver Version", DRIVER_VERSION)
+	addUptimeVariables()
+	updateUptime(false)
 	loadAllProperties()
 	State.initialized = true
 	refreshFileList(false)

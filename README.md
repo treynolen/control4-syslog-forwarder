@@ -22,6 +22,10 @@ Created by **Trey Nolen w/ Claude Opus** for **Network Solutions Automation**.
   automatically (TCP)
 - Per-poll read limit so a busy log can't slow Director down
 - Never writes to the controller logs itself, so it can't forward its own output
+- Controller uptime: the `UPDATE_UPTIME` programming command sets the
+  `CONTROLLER_UPTIME` string variable (e.g. "27 days, 23 hours, 20 minutes"),
+  plus `UPTIME_SECONDS` and `LAST_BOOT`, then fires an **Uptime Updated** event
+  you can hang notifications on
 
 ## Requirements
 

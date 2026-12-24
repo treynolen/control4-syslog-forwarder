@@ -5,8 +5,8 @@
 	<model>Syslog Forwarder</model>
 	<creator>Trey Nolen w/ Claude Opus</creator>
 	<created>12/19/2026 12:00</created>
-	<modified>12/19/2026 20:00</modified>
-	<version>4</version>
+	<modified>12/24/2026 12:00</modified>
+	<version>5</version>
 	<control>lua_gen</control>
 	<controlmethod>IP</controlmethod>
 	<driver>DriverWorks</driver>
@@ -36,6 +36,10 @@
 				<name>Reset Counters</name>
 				<command>ResetCounters</command>
 			</action>
+			<action>
+				<name>Update Uptime</name>
+				<command>UPDATE_UPTIME</command>
+			</action>
 		</actions>
 		<properties>
 			<property>
@@ -49,6 +53,13 @@
 				<type>STRING</type>
 				<default>Initializing</default>
 				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Controller Uptime</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+				<description>Updated when the driver starts and whenever the Update Uptime action or programming command runs.</description>
 			</property>
 			<property>
 				<name>Forwarding Enabled</name>
@@ -250,7 +261,20 @@
 				<description>Print prints driver diagnostics to the Lua Output window only. It never writes to the controller logs, so it cannot create a feedback loop.</description>
 			</property>
 		</properties>
+		<commands>
+			<command>
+				<name>UPDATE_UPTIME</name>
+				<description>Update controller uptime variables on NAME</description>
+			</command>
+		</commands>
 	</config>
+	<events>
+		<event>
+			<id>1</id>
+			<name>Uptime Updated</name>
+			<description>The uptime variables were refreshed by the Update Uptime command</description>
+		</event>
+	</events>
 	<capabilities></capabilities>
 	<connections></connections>
 </devicedata>

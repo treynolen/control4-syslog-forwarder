@@ -34,6 +34,8 @@ props = {}
 lists = {}
 conn = {"addr": None, "sock": None, "proto": None, "port": None}
 events = []
+uptime = {"value": 2416801.25}   # real value captured from Trey's controller
+c4vars, c4vartypes, fired = {}, {}, []
 
 class C4:
     def UpdateProperty(self, k, v): props[k] = v; PropsTbl[k] = v
@@ -73,6 +75,15 @@ class C4:
             conn["sock"].sendall(data)
     def GetControllerNetworkAddress(self): return "192.168.1.50"
     def GetDeviceID(self): return 123
+    def GetUptime(self):
+        if uptime["value"] is None: raise RuntimeError("GetUptime not available")
+        return uptime["value"]
+    def AddVariable(self, name, value, vtype, ro=False, hidden=False):
+        c4vars[name] = value; c4vartypes[name] = vtype
+    def SetVariable(self, name, value):
+        assert name in c4vars, "SetVariable before AddVariable: " + name
+        c4vars[name] = value
+    def FireEvent(self, name): fired.append(name)
 
 c4 = C4()
 # Lua method call C4:Foo(...) passes self first; wrap so Python methods ignore Lua's self arg.
@@ -269,6 +280,29 @@ check(PropsTbl["Log Files"] == "audio.log,*", "remove works: " + str(PropsTbl["L
 check(props["Remove Log File"] == "-- select an entry to remove --", "remove dropdown resets")
 setprop("Browse Log Files", "-- select a file to add --")
 check(PropsTbl["Log Files"] == "audio.log,*", "placeholder selection ignored")
+
+# controller uptime
+check(c4vartypes.get("CONTROLLER_UPTIME") == "STRING" and c4vartypes.get("UPTIME_SECONDS") == "NUMBER"
+      and c4vartypes.get("LAST_BOOT") == "STRING", "uptime variables created at init")
+check(c4vars["CONTROLLER_UPTIME"] == "27 days, 23 hours, 20 minutes", "uptime text at init: " + str(c4vars["CONTROLLER_UPTIME"]))
+check(c4vars["UPTIME_SECONDS"] == 2416801, "uptime seconds = " + str(c4vars["UPTIME_SECONDS"]))
+check(len(c4vars["LAST_BOOT"]) == 16, "last boot set: " + str(c4vars["LAST_BOOT"]))
+check(props["Controller Uptime"].startswith("27 days, 23 hours, 20 minutes (booted "), "uptime property: " + props["Controller Uptime"])
+check(fired == [], "no event fired at init")
+uptime["value"] = 2416801.25 + 3600
+G.ExecuteCommand("UPDATE_UPTIME", lua.table())
+check(c4vars["CONTROLLER_UPTIME"] == "28 days, 20 minutes", "programming command updates text (zero hours omitted): " + c4vars["CONTROLLER_UPTIME"])
+check(fired == ["Uptime Updated"], "programming command fires Uptime Updated")
+G.ExecuteCommand("LUA_ACTION", lua.table_from({"ACTION": "UPDATE_UPTIME"}))
+check(len(fired) == 2, "property-page action works too")
+fmt = G.formatUptime
+for secs, want in [(0, "0 seconds"), (1, "1 second"), (59, "59 seconds"), (60, "1 minute"), (3661, "1 hour, 1 minute"),
+                   (86400, "1 day"), (90061, "1 day, 1 hour, 1 minute"), (2*86400 + 120, "2 days, 2 minutes")]:
+    check(fmt(secs) == want, "format %d -> %s (got %s)" % (secs, want, fmt(secs)))
+uptime["value"] = None   # GetUptime missing -> falls back to /proc/uptime on this Linux test host
+G.ExecuteCommand("UPDATE_UPTIME", lua.table())
+with open("/proc/uptime") as f: real = int(float(f.read().split()[0]))
+check(abs(c4vars["UPTIME_SECONDS"] - real) <= 2, "falls back to /proc/uptime: %s vs %s" % (c4vars["UPTIME_SECONDS"], real))
 
 # disable
 setprop("Forwarding Enabled", "No")

@@ -33,5 +33,27 @@
 <tr><td>Start Position</td><td>Start with new lines only, or send the whole current file first.</td></tr>
 <tr><td>Minimum Severity / Include / Exclude Filter</td><td>Choose which lines are sent. Filters are case-insensitive text matches. Separate multiple values with <code>|</code>.</td></tr>
 <tr><td>Poll Interval / Max KB Per Poll</td><td>Set how often logs are checked and the maximum amount read each time.</td></tr>
+<tr><td>Controller Uptime</td><td>Read-only. How long the controller has been running since it last booted, and the boot time. Updated when the driver starts and whenever Update Uptime runs.</td></tr>
+</table>
+
+<h2>Controller uptime</h2>
+<p>The driver can report how long the controller it runs on has been up since its last boot (operating system uptime, not just Director). Uptime works even when forwarding is turned off.</p>
+<ul>
+<li><b>Programming command:</b> in Composer programming, under this driver's Device Actions, use <b>UPDATE_UPTIME</b>. It refreshes the variables below and then fires the <b>Uptime Updated</b> event.</li>
+<li><b>Variables:</b>
+<ul>
+<li><code>CONTROLLER_UPTIME</code> (string): human-readable text, for example <i>27 days, 23 hours, 20 minutes</i>. Seconds are shown only when uptime is under a minute.</li>
+<li><code>UPTIME_SECONDS</code> (number): uptime in whole seconds, for conditionals such as "less than 3600".</li>
+<li><code>LAST_BOOT</code> (string): approximate boot time in the controller's local time, for example <i>2026-11-25 20:59</i>.</li>
+</ul></li>
+<li><b>Event:</b> <b>Uptime Updated</b> fires after the command has refreshed the variables. To send a notification with the uptime, put the notification under this event and insert the <code>CONTROLLER_UPTIME</code> variable into the message. That way the message always has the fresh value.</li>
+<li>The variables are not refreshed on a timer. They change only at driver start and when the command or the <b>Update Uptime</b> action runs.</li>
+<li>If the controller does not provide uptime, <code>CONTROLLER_UPTIME</code> is set to <i>Unavailable</i> and <code>UPTIME_SECONDS</code> to 0.</li>
+</ul>
+
+<h2>Changelog</h2>
+<table>
+<tr><td><b>1.3.0</b> (driver version 5)</td><td>Added controller uptime: the UPDATE_UPTIME programming command, the CONTROLLER_UPTIME, UPTIME_SECONDS and LAST_BOOT variables, the Uptime Updated event, an Update Uptime action and a read-only Controller Uptime property.</td></tr>
+<tr><td><b>1.2.1</b> (driver version 4)</td><td>Initial release: forwards controller log files to a syslog server over UDP or TCP.</td></tr>
 </table>
 </body></html>
